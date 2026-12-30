@@ -109,6 +109,21 @@ class Formatting(unittest.TestCase):
                 r = self.run_style(style)
                 self.assertTrue(r.stdout.strip().startswith(start), r.stdout + r.stderr)
 
+    def test_markdown_output_has_formatted_citations(self):
+        with tempfile.TemporaryDirectory() as d:
+            refs, text, out = (os.path.join(d, n) for n in ("r.json", "m.md", "out.md"))
+            with open(refs, "w") as f: json.dump([{**DNA, "DOI": "10.1038/171737a0"}], f)
+            with open(text, "w") as f: f.write("# Title\n\nKnown [@dna].\n\n| A | B |\n|---|---|\n| x [@dna] | y |\n")
+            r = subprocess.run([sys.executable, os.path.join(SCRIPTS, "format_references.py"), refs, "--style", "vancouver",
+                                "--manuscript", text, "-o", out], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            with open(out) as f: got = f.read()
+        self.assertNotIn("@dna", got)
+        self.assertNotIn(":::", got)
+        self.assertIn("| x (1)", got.replace("\\", ""))
+        self.assertIn("Known (1)", got.replace("\\", ""))
+        self.assertIn("Watson JD, Crick FHC", got)
+
     def test_missing_citation_fails(self):
         self.assertEqual(self.run_style("apa", "Known [@dna].").returncode, 0)
         self.assertNotEqual(self.run_style("apa", "Unknown [@nobody].").returncode, 0)

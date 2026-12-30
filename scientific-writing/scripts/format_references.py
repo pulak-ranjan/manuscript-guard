@@ -113,6 +113,10 @@ def main():
             with open(src, "w") as f: f.write('---\nnocite: "@*"\n---\n')
         cmd += ["-o", a.output, "-s"] if a.output else ["-t", "plain"]
         if a.output and a.output.lower().endswith(".txt"): cmd += ["-t", "plain"]
+        if a.output and a.output.lower().endswith((".md", ".markdown")):
+            # without this, pandoc writes the [@id] keys back instead of the formatted citations
+            cmd += ["-t", "markdown-citations-fenced_divs-native_divs-bracketed_spans-native_spans-raw_attribute-raw_html"
+                    "-simple_tables-multiline_tables-grid_tables+pipe_tables"]
         try:
             r = subprocess.run(cmd + [src], capture_output=True, text=True)
         except FileNotFoundError:
